@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpamShield AI — Serverless Email &amp; SMS Spam Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --spam: #ef4444;
+      --spam-bg: rgba(239, 68, 68, 0.12);
+      --ham: #10b981;
+      --ham-bg: rgba(16, 185, 129, 0.12);
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding: 2rem 1rem 3rem;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.9rem;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ham);
+      box-shadow: 0 0 8px var(--ham);
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 4vw, 2.45rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #f8fafc 0%, #38bdf8 55%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.97rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.65rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      margin-bottom: 1.4rem;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.65rem;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: #e2e8f0;
+    }
+
+    .counter {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 145px;
+      resize: vertical;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 0.95rem 1.05rem;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.96rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.85rem;
+      align-items: center;
+    }
+
+    .samples-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-right: 0.2rem;
+    }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1.15rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-width: 180px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 0.85rem 1.4rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s, box-shadow 0.15s;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 11px;
+      padding: 0.85rem 1.2rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-secondary:hover {
+      color: var(--text);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .alert {
+      margin-top: 1rem;
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    .result-card {
+      display: none;
+      animation: fadeUp 0.25s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .verdict-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .verdict-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.5rem 1.05rem;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .verdict-pill.spam {
+      background: var(--spam-bg);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .verdict-pill.ham {
+      background: var(--ham-bg);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .latency {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .metric-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+    }
+
+    .metric-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-wrap {
+      margin-top: 0.4rem;
+    }
+
+    .bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .bar-track {
+      height: 11px;
+      width: 100%;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.45s ease;
+      border-radius: 999px;
+    }
+
+    .history-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 0.85rem;
+      color: #e2e8f0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.6rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.74rem;
+    }
+
+    .tag.spam { background: var(--spam-bg); color: #fca5a5; }
+    .tag.ham { background: var(--ham-bg); color: #6ee7b7; }
+
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    footer strong {
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge"><span class="dot"></span> Serverless Python ML API</div>
+      <h1>SpamShield AI</h1>
+      <p class="subtitle">
+        Real-time Email &amp; SMS Spam Detection powered by TF-IDF Vectorization and Logistic Regression on Vercel Serverless Functions.
+      </p>
+    </header>
+
+    <section class="card">
+      <div class="label-row">
+        <label for="messageInput">Enter Email or SMS Message</label>
+        <span class="counter" id="charCounter">0 / 5000 chars · 0 words</span>
+      </div>
+
+      <textarea
+        id="messageInput"
+        maxlength="5000"
+        placeholder="Paste an email or SMS message here to classify it as SPAM or HAM (Legitimate)..."
+      ></textarea>
+
+      <div class="samples">
+        <span class="samples-label">Try sample:</span>
+        <button type="button" class="chip" data-sample="CONGRATULATIONS! You have won a FREE Rs. 50,000 cash prize. Click the link now to claim!">Prize Spam</button>
+        <button type="button" class="chip" data-sample="URGENT! Your bank account will be suspended today. Reply with your PIN to verify immediately.">Phishing SMS</button>
+        <button type="button" class="chip" data-sample="Assalam o Alaikum, please share today's Artificial Intelligence lecture slides before lab.">University Email</button>
+        <button type="button" class="chip" data-sample="Hey, are we still meeting at the COMSATS library at 3 PM for the project discussion?">Normal Chat</button>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-primary" id="classifyBtn">Analyze Message</button>
+        <button type="button" class="btn-secondary" id="clearBtn">Clear</button>
+      </div>
+
+      <div class="alert" id="errorBox"></div>
+    </section>
+
+    <section class="card result-card" id="resultCard">
+      <div class="verdict-header">
+        <div class="verdict-pill" id="verdictPill">—</div>
+        <span class="latency" id="latencyLabel"></span>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-label">Predicted Class</div>
+          <div class="metric-value" id="classValue">—</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Confidence</div>
+          <div class="metric-value" id="confidenceValue">—</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Spam Probability</div>
+          <div class="metric-value" id="spamProbValue">—</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Matched Features</div>
+          <div class="metric-value" id="tokensValue">—</div>
+        </div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-labels">
+          <span>Spam Risk Score</span>
+          <span id="barPct">0%</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" id="barFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="historyCard" style="display: none;">
+      <div class="history-title">Recent Classification History</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Message Preview</th>
+            <th>Verdict</th>
+            <th>Confidence</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </section>
+
+    <footer>
+      Built by <strong>Muhammad Umair Ul Hassan (FA23-BCE-024)</strong> · Artificial Intelligence · Instructor: <strong>Engineer Qazi Zia</strong><br />
+      COMSATS University Islamabad (Attock Campus) · Serverless ML Deployment on Vercel
+    </footer>
+  </div>
+
+  <script>
+    const messageInput = document.getElementById("messageInput");
+    const charCounter = document.getElementById("charCounter");
+    const classifyBtn = document.getElementById("classifyBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const errorBox = document.getElementById("errorBox");
+    const resultCard = document.getElementById("resultCard");
+    const verdictPill = document.getElementById("verdictPill");
+    const latencyLabel = document.getElementById("latencyLabel");
+    const classValue = document.getElementById("classValue");
+    const confidenceValue = document.getElementById("confidenceValue");
+    const spamProbValue = document.getElementById("spamProbValue");
+    const tokensValue = document.getElementById("tokensValue");
+    const barPct = document.getElementById("barPct");
+    const barFill = document.getElementById("barFill");
+    const historyCard = document.getElementById("historyCard");
+    const historyBody = document.getElementById("historyBody");
+
+    const history = [];
+
+    function updateCounter() {
+      const text = messageInput.value;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      charCounter.textContent = `${text.length} / 5000 chars · ${words} words`;
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    function hideError() {
+      errorBox.style.display = "none";
+    }
+
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        messageInput.value = btn.dataset.sample;
+        updateCounter();
+        hideError();
+      });
+    });
+
+    messageInput.addEventListener("input", () => {
+      updateCounter();
+      hideError();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      messageInput.value = "";
+      updateCounter();
+      hideError();
+      resultCard.style.display = "none";
+    });
+
+    function renderHistory() {
+      if (history.length === 0) return;
+      historyCard.style.display = "block";
+      historyBody.innerHTML = history
+        .slice(0, 6)
+        .map((item) => {
+          const preview = item.text.length > 72 ? item.text.slice(0, 72) + "..." : item.text;
+          const safePreview = preview.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+          const cls = item.is_spam ? "spam" : "ham";
+          return `<tr>
+            <td>${safePreview}</td>
+            <td><span class="tag ${cls}">${item.label}</span></td>
+            <td>${item.confidence.toFixed(2)}%</td>
+          </tr>`;
+        })
+        .join("");
+    }
+
+    classifyBtn.addEventListener("click", async () => {
+      const text = messageInput.value.trim();
+      if (!text) {
+        showError("Please enter an email or SMS message before clicking Analyze Message.");
+        return;
+      }
+
+      hideError();
+      classifyBtn.disabled = true;
+      classifyBtn.textContent = "Analyzing...";
+      const start = performance.now();
+
+      try {
+        const res = await fetch("/api/classify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+
+        const data = await res.json();
+        const elapsed = Math.round(performance.now() - start);
+
+        if (!res.ok) {
+          showError(data.error || "Classification request failed.");
+          return;
+        }
+
+        const isSpam = Boolean(data.is_spam);
+        verdictPill.className = `verdict-pill ${isSpam ? "spam" : "ham"}`;
+        verdictPill.textContent = isSpam ? "SPAM DETECTED" : "NOT SPAM (HAM)";
+        latencyLabel.textContent = `Serverless response in ${elapsed} ms`;
+
+        classValue.textContent = data.label;
+        classValue.style.color = isSpam ? "#fca5a5" : "#6ee7b7";
+        confidenceValue.textContent = `${data.confidence.toFixed(2)}%`;
+        spamProbValue.textContent = `${data.spam_probability.toFixed(2)}%`;
+        tokensValue.textContent = `${data.matched_tokens} / ${data.word_count}`;
+
+        barPct.textContent = `${data.spam_probability.toFixed(2)}%`;
+        barFill.style.width = `${Math.max(2, data.spam_probability)}%`;
+        barFill.style.background = isSpam
+          ? "linear-gradient(90deg, #f97316, #ef4444)"
+          : "linear-gradient(90deg, #10b981, #38bdf8)";
+
+        resultCard.style.display = "block";
+
+        history.unshift({
+          text,
+          label: data.label,
+          is_spam: isSpam,
+          confidence: data.confidence,
+        });
+        renderHistory();
+      } catch (err) {
+        showError("Could not reach the /api/classify serverless endpoint. Please try again.");
+      } finally {
+        classifyBtn.disabled = false;
+        classifyBtn.textContent = "Analyze Message";
+      }
+    });
+  </script>
+</body>
+</html>
